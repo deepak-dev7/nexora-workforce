@@ -1,0 +1,12 @@
+<?php
+page_heading('Salary structures','Set effective monthly salaries, daily wages, hourly rates and fixed payroll components.',$employees?open_button('salary-new','Add salary structure','plus','primary'):'');
+?>
+<section class="panel"><div class="panel-head"><div><h2>Rate history</h2><p>Salary versions take effect from the first of a payroll month.</p></div><?=icon('layers-3')?></div>
+<form method="get" action="/salary" class="filter-bar"><?php field('employee_id','Employee','select',$employee['id']??'',$employees,false);?><button class="btn secondary">Filter</button></form>
+<?php if(!$rows):empty_state('No salary structures found','banknote');else:table_rows(array_map(static fn($r)=>['Employee'=>$r['full_name'],'ID'=>$r['code'],'Effective month'=>$r['effective_on'],'Rate type'=>status_label($r['salary_type']),'Rate'=>$r['rate_minor']],$rows),['Rate'],$t->currency());endif;?></section>
+<?php if($employees):dialog_start('salary-new','Add salary structure');?>
+<form class="dialog-form stack" method="post" action="/salary"><?=csrf_field()?><div class="form-grid">
+<?php field('employee_id','Employee','select',$employee['id']??'',$employees);field('effective_on','Effective month','month',substr($t->today(),0,7));field('salary_type','Salary type','select','monthly',['monthly'=>'Monthly salary','daily'=>'Daily wage','hourly'=>'Hourly wage']);field('rate','Base rate','text','',[],true,['inputmode'=>'decimal']);?></div>
+<div class="section-heading"><div><h3>Fixed components</h3><p>Allowances, bonuses, reimbursements and configured deductions.</p></div><button type="button" class="btn compact secondary" data-add-component><?=icon('plus')?> Add component</button></div><div class="stack" data-components></div>
+<template data-component-template><div class="form-grid component-row"><?php field('components[__i__][label]','Component','text','',[],true,['maxlength'=>100]);field('components[__i__][kind]','Type','select','earning',['earning'=>'Earning','deduction'=>'Deduction']);field('components[__i__][amount]','Amount','text','',[],true,['inputmode'=>'decimal']);?><button type="button" class="icon-btn" data-remove-component aria-label="Remove component"><?=icon('trash-2')?></button></div></template>
+<div class="dialog-actions"><button class="btn secondary" type="button" data-close>Cancel</button><button class="btn primary">Save salary structure</button></div></form><?php dialog_end();endif;?>

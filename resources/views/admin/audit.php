@@ -1,0 +1,5 @@
+<?php page_heading('Audit logs','Review organization activity and changes to controlled records.');?>
+<section class="panel"><div class="panel-head"><h2>Organization events</h2><?=icon('scroll-text')?></div>
+<form action="/audit" method="get" class="filter-bar"><label class="filter-search"><?=icon('search')?><input name="q" type="search" value="<?=e($q)?>" aria-label="Search audit log" placeholder="Search action, record or actor…"></label><button class="btn secondary">Search</button></form>
+<?php if(!$rows):empty_state('No matching audit events','scroll-text');else:?><div class="table-wrap"><table><thead><tr><th>Timestamp (UTC)</th><th>Actor</th><th>Action</th><th>Record</th><th>Details</th></tr></thead><tbody>
+<?php foreach($rows as $r):?><tr><td><?=e($r['created_at'])?></td><td><?=e($r['actor']??'System')?></td><td><strong><?=e($r['action'])?></strong></td><td><?=e($r['resource'].($r['resource_id']?' #'.$r['resource_id']:''))?></td><td><small><?=e($r['details']??'—')?></small></td></tr><?php endforeach;?></tbody></table></div><?php endif;paginate('/audit',$page,$pages,$total);?></section>

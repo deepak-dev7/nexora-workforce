@@ -1,0 +1,60 @@
+name: Verify NEXORA Workforce
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-root
+          MYSQL_DATABASE: nexora_ci_test
+          MYSQL_USER: nexora_ci
+          MYSQL_PASSWORD: fixture-app
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -h localhost --silent" --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      APP_ENV: test
+      APP_URL: http://127.0.0.1:8787
+      APP_ALLOW_REGISTRATION: 'false'
+      APP_SETUP_TOKEN: one-use-fixture-token
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: nexora_ci_test
+      DB_USERNAME: nexora_ci
+      DB_PASSWORD: fixture-app
+      NEXORA_TEST_URL: http://127.0.0.1:8787
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, curl, dom, fileinfo, gd, mbstring, pdo_mysql, xml, zip
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer audit --locked
+      - run: npm ci
+      - run: npm run build
+      - name: Check PHP syntax and install schema
+        run: |
+          find app bootstrap config database public resources/views routes scripts tests -name '*.php' -print0 | xargs -0 -n1 php -l
+          php scripts/migrate.php
+      - name: Exercise HTTP and domain workflows
+        run: |
+          php -S 127.0.0.1:8787 -t public public/router.php > "$RUNNER_TEMP/nexora-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          curl --fail --silent --retry 8 --retry-connrefused http://127.0.0.1:8787/login > /dev/null
+          php tests/run.php || { tail -80 "$RUNNER_TEMP/nexora-server.log"; tail -40 storage/logs/application.log 2>/dev/null; exit 1; }
