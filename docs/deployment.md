@@ -24,18 +24,12 @@ Generate a setup token with `php -r "echo bin2hex(random_bytes(24)), PHP_EOL;"`.
 
 Check `php -v` from PowerShell and inspect the Apache PHP version separately. Some XAMPP bundles include an older PHP release or MariaDB. For this build, use a PHP 8.3+ CLI or Apache/FastCGI runtime and a separate MySQL 8.4 service if the bundle lacks the required versions. The application's `DB_PORT` can point to a separate loopback MySQL service. Configure the Apache virtual host below or follow the README commands for the PHP development server.
 
-On this demonstration machine the PHP executable is `C:\php83\php.exe` and the local MySQL port is `3317`. The GD extension can be enabled for a CLI invocation with `-d extension=gd` when the DLL is present. The demo data persists in the dedicated local MySQL data directory under `%LOCALAPPDATA%\NexoraWorkforce\mysql`.
-
-After a Windows restart, start that local MySQL instance if port 3317 is idle, then start PHP from the project directory.
+If an older PHP installation comes first in your Windows `PATH`, run the intended PHP 8.3+ executable directly. The example below uses PHP installed at `C:\php83`. Start your configured MySQL service before running migrations or opening the setup wizard.
 
 ```powershell
-$nexoraMysqlHome = Join-Path $env:LOCALAPPDATA 'NexoraWorkforce\mysql\mysql-8.4.13-winx64'
-$nexoraMysqlData = Join-Path (Split-Path $nexoraMysqlHome) 'data'
-Start-Process -FilePath "$nexoraMysqlHome\bin\mysqld.exe" -ArgumentList @(
-    '--no-defaults', "--basedir=`"$nexoraMysqlHome`"", "--datadir=`"$nexoraMysqlData`"",
-    '--bind-address=127.0.0.1', '--port=3317', '--mysqlx=OFF', '--skip-log-bin'
-) -WindowStyle Hidden
-& C:\php83\php.exe -d extension=gd -S 127.0.0.1:8787 -t public public/router.php
+& C:\php83\php.exe -v
+& C:\php83\php.exe scripts/migrate.php
+& C:\php83\php.exe -S 127.0.0.1:8787 -t public public/router.php
 ```
 
 ## Apache deployment
